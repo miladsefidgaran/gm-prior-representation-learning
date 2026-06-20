@@ -1,0 +1,155 @@
+# config/config.yaml
+#
+# Convention:
+#   - All sweep parameters must end with _list (e.g. beta_list: [0.5, 1.0, 2.5])
+#   - Parameters listed under exception_list_variables are list-valued but are NOT swept
+#   - The main loop iterates over every _list parameter not in exception_list_variables
+#####################################################################################
+run:
+  timestamp: "yyyymmdd-hhmmss"
+  num_repetitions: 1
+  gpu_num: '3'
+
+  seed_list: [0,1,2,3,4]          # one seed is picked per repetition
+  track_stats: True                # track accuracy evolution during training
+  track_stats_verbose: False       # print detailed per-iteration statistics
+  track_training_list: [44]        # epochs at which training accuracy is recorded
+  track_test_list: [4,44,94,154]   # epochs at which test accuracy is recorded
+
+  device: "cuda"                   # "cuda" or "cpu"
+#####################################################################################
+reg:
+  reg_type: 'gm'   # 'no_reg' | 'vib' | 'gm'
+  beta_list: [2.5] # regularization strength (0 = no regularization)
+
+  # --- GM: number of mixture components ---
+  num_centers_list: [5]
+
+  # --- GM: center update rates ---
+  mov_coeff_mean: 1e-2   # smoothing coefficient for updating center means
+  mov_coeff_var:  5e-4   # smoothing coefficient for updating center variances
+
+  # --- GM: lossy KL parameters ---
+  dist_scale_mean: 0.5   # scale of the distortion applied to means
+  dist_offset_var: 2     # variance offset applied in the lossy KL term
+
+  # --- GM: center update noise ---
+  noise_level: 0.2       # std of noise added to center means each iteration
+
+  # --- GM: sample weighting ---
+  sample_weight_method: 'uniform'  # 'uniform' or 'alpha' (weight by mixture weights)
+
+  # --- GM: low-attention handling ---
+  mask_low_attention_factor: 20    # centers receiving total attention < 1/(M * factor) are redirected
+  thr_update_centers_per_label: 4  # minimum batch samples per class to trigger a center update
+
+  # --- GM: perturbation and reinitialization ---
+  perturbation_flag: False
+  thr_resetting_label: 0.9         # reinitialize label if max alpha exceeds this
+  factor_resetting_center: 20      # reinitialize center if alpha < 1/(M * factor)
+  factor_detecting_unification: 5  # reinitialize if intra-center distance < avg_dist / factor
+
+#####################################################################################
+opt:
+  epoch: 200
+  lr_list: [1e-4]
+  batch_size: 128
+  gamma: 0.97          # exponential LR decay rate per epoch
+  betas_opt_1: 0.5     # Adam beta_1
+  betas_opt_2: 0.999   # Adam beta_2
+  eps: 1e-15           # Adam epsilon
+
+  second_optimization: True  # additional gradient step using sampled center latent variables
+
+#####################################################################################
+save_params:
+  results_dir: 'saved/results'
+  figures_dir: 'saved/figures'
+  save_model: False
+  save_results: False
+  tensorboard_plots_flag: False
+  plot_centers_points_flag: False
+
+#####################################################################################
+model:
+  model_name: 'CNN4'           # 'CNN4' or 'Resnet'
+  dim_lv: 64                   # latent variable dimension
+  num_avg: 5                   # number of latent samples averaged at inference
+  model_mode: 'stochastic'     # 'stochastic' or 'deterministic'
+  mean_normalization_flag: True
+  std_normalization_flag: True
+
+#####################################################################################
+dataset:
+  dataset: 'CIFAR10'   # 'MNIST' | 'CIFAR10' | 'CIFAR100'
+  dset_dir: 'datasets'
+
+#####################################################################################
+# Parameters printed once at startup.
+# No need to add _list suffix here; both the scalar and _list form are looked up automatically.
+print_only:
+  - run.timestamp
+  - run.gpu_num
+  - run.num_repetitions
+  - run.seed_list
+  - run.track_stats
+  - run.track_stats_verbose
+
+  - reg.reg_type
+  - reg.beta
+  - reg.num_centers
+  - reg.mov_coeff_mean
+  - reg.mov_coeff_var
+  - reg.dist_scale_mean
+  - reg.dist_offset_var
+  - reg.noise_level
+  - reg.sample_weight_method
+  - reg.mask_low_attention_factor
+  - reg.thr_update_centers_per_label
+  - reg.perturbation_flag
+  - reg.thr_resetting_label
+  - reg.factor_resetting_center
+  - reg.factor_detecting_unification
+
+  - opt.epoch
+  - opt.lr
+  - opt.batch_size
+  - opt.gamma
+  - opt.betas_opt_1
+  - opt.betas_opt_2
+  - opt.second_optimization
+
+  - model.model_name
+  - model.dim_lv
+  - model.mean_normalization_flag
+  - model.std_normalization_flag
+
+  - dataset.dataset
+
+  - save_params.save_results
+
+#####################################################################################
+# Printed at the start of each sweep iteration.
+short_print_only:
+  - reg.reg_type
+  - reg.beta
+  - reg.num_centers
+  - reg.mov_coeff_mean
+  - reg.mov_coeff_var
+  - reg.dist_scale_mean
+  - reg.dist_offset_var
+  - reg.noise_level
+  - reg.perturbation_flag
+  - opt.epoch
+  - opt.lr
+  - opt.batch_size
+  - model.model_name
+  - dataset.dataset
+  - save_params.save_results
+
+#####################################################################################
+# List-valued parameters that are NOT swept (passed through as-is)
+exception_list_variables:
+  - run.seed_list
+  - run.track_training_list
+  - run.track_test_list
